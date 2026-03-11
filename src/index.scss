@@ -89,6 +89,44 @@ body {
   margin-right: 0.5rem;
 }
 
+.options-open .fa-sliders {
+  color: $yellow;
+}
+
+.options-menu {
+  min-width: 220px;
+}
+
+.options-menu .dropdown-content {
+  background-color: hsl(0, 0%, 10%);
+  border: 1px solid $grey-darker;
+  padding: 0.5rem 0;
+}
+
+.options-menu .dropdown-item {
+  color: $grey-light;
+  padding: 0.4rem 1rem;
+}
+
+.options-menu .dropdown-divider {
+  background-color: $grey-darker;
+}
+
+.options-label {
+  display: block;
+  color: $grey;
+  font-size: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.options-menu .slider input[type="range"] {
+  width: 100%;
+}
+
+.options-menu .buttons {
+  margin-bottom: 0;
+}
+
 input[type="range"] {
   width: 80px;
 }

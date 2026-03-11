@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Voice-activated teleprompter SPA that auto-scrolls text using speech recognition. Built with React 19, TypeScript, Redux Toolkit, Vite, and Bulma CSS. Uses Chrome's `webkitSpeechRecognition` API for speech input and a Levenshtein distance-based algorithm for robust word matching (handles off-script reading and recognition errors).
+Prompterbot is a voice-activated teleprompter SPA that auto-scrolls text using speech recognition. Built with React 19, TypeScript, Redux Toolkit, Vite, and Bulma CSS. Uses Chrome's `webkitSpeechRecognition` API for speech input and a Levenshtein distance-based algorithm for robust word matching (handles off-script reading and recognition errors). Forked from [jlecomte/voice-activated-teleprompter](https://github.com/jlecomte/voice-activated-teleprompter).
 
 ## Commands
 

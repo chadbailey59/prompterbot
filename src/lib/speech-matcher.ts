@@ -1,21 +1,60 @@
 import { type TextElement, tokenize } from "./word-tokenizer"
 import { levenshteinDistance } from "./levenshtein"
 
-// Check if there's a bracketed delimiter between two indices in the reference array.
-// Brackets are hints/pauses where the user may go off-script, so we need
-// stricter matching to avoid accidentally advancing past them.
-const hasBracketBetween = (
+// Find the first bracketed delimiter between two indices in the reference array.
+// Returns its index in the reference array, or -1 if none found.
+const findBracketBetween = (
   reference: TextElement[],
   fromIndex: number,
   toIndex: number,
-): boolean => {
+): number => {
   for (let i = fromIndex; i <= toIndex && i < reference.length; i++) {
     const el = reference[i]
-    if (el.type === "DELIMITER" && el.value.startsWith("[")) {
-      return true
+    if (el.type === "DELIMITER" && el.value.includes("[")) {
+      return i
     }
   }
-  return false
+  return -1
+}
+
+// When resuming after a bracket, require the first few recognized words to
+// closely match the first few script words after the bracket. This prevents
+// ad-lib speech from accidentally advancing past a pause point.
+const matchesPostBracketPrefix = (
+  recognizedTokens: TextElement[],
+  reference: TextElement[],
+  bracketIndex: number,
+): boolean => {
+  // Collect the first few TOKENs after the bracket
+  const REQUIRED_PREFIX = 3
+  const MAX_EDIT_DISTANCE = 1
+  const postBracketTokens: TextElement[] = []
+  for (let i = bracketIndex + 1; i < reference.length; i++) {
+    if (reference[i].type === "TOKEN") {
+      postBracketTokens.push(reference[i])
+      if (postBracketTokens.length >= REQUIRED_PREFIX) break
+    }
+  }
+
+  // If there aren't enough words after the bracket, fall back to requiring
+  // however many there are
+  const wordsToCheck = Math.min(
+    postBracketTokens.length,
+    recognizedTokens.length,
+    REQUIRED_PREFIX,
+  )
+
+  if (wordsToCheck === 0) return false
+
+  for (let i = 0; i < wordsToCheck; i++) {
+    const dist = levenshteinDistance(
+      recognizedTokens[i].value.toLowerCase(),
+      postBracketTokens[i].value.toLowerCase(),
+    )
+    if (dist > MAX_EDIT_DISTANCE) return false
+  }
+
+  return true
 }
 
 // This is the "secret sauce" of this whole project: a robust algorithm to match
@@ -79,15 +118,20 @@ export const computeSpeechRecognitionTokenIndex = (
 
   if (token) {
     // If there's a bracketed section between our current position and the
-    // proposed match, require a much stricter match before advancing.
-    // This prevents off-script speech near brackets from accidentally
-    // jumping ahead in the script.
-    if (
-      token.index > lastRecognizedTokenIndex &&
-      hasBracketBetween(reference, lastRecognizedTokenIndex, token.index)
-    ) {
-      const strictThreshold = comparison_string.length * 0.25
-      if (minDistance > strictThreshold) {
+    // proposed match, require the recognized speech to closely match the
+    // words immediately after the bracket (word-by-word prefix check).
+    // This prevents off-script ad-lib speech from accidentally jumping
+    // ahead in the script.
+    if (token.index > lastRecognizedTokenIndex) {
+      const bracketIdx = findBracketBetween(
+        reference,
+        lastRecognizedTokenIndex,
+        token.index,
+      )
+      if (
+        bracketIdx >= 0 &&
+        !matchesPostBracketPrefix(recognized_tokens, reference, bracketIdx)
+      ) {
         return lastRecognizedTokenIndex
       }
     }
