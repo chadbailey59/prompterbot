@@ -9,7 +9,7 @@ import { computeSpeechRecognitionTokenIndex } from "../lib/speech-matcher"
 
 let speechRecognizer: SpeechRecognizer | null = null
 
-export const startTeleprompter = (): AppThunk => (dispatch, getState) => {
+export const startTeleprompter = (): AppThunk => async (dispatch, getState) => {
   dispatch(start())
 
   const { language } = getState().navbar
@@ -20,7 +20,6 @@ export const startTeleprompter = (): AppThunk => (dispatch, getState) => {
       const {
         textElements,
         finalTranscriptIndex: lastFinalTranscriptIndex,
-        interimTranscriptIndex: lastInterimTranscriptIndex,
       } = getState().content
 
       if (final_transcript !== "") {
@@ -43,7 +42,7 @@ export const startTeleprompter = (): AppThunk => (dispatch, getState) => {
     },
   )
 
-  speechRecognizer.start()
+  await speechRecognizer.start()
 }
 
 export const stopTeleprompter = (): AppThunk => dispatch => {
