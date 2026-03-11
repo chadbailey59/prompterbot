@@ -23,7 +23,23 @@ export const tokenize = (text: string | null) => {
       const hintLength = text.substring(i).indexOf("]")
       s =
         hintLength > 0 ? text.substring(i, i + hintLength + 1) : s.substring(i)
-      inToken = false
+      // Flush the current element so the bracket becomes its own DELIMITER
+      if (current !== null) {
+        results.push(current)
+        current = {
+          type: "DELIMITER",
+          value: s,
+          index: current.index + 1,
+        }
+      } else {
+        current = {
+          type: "DELIMITER",
+          value: s,
+          index: 0,
+        }
+      }
+      i += s.length
+      continue
     } else {
       inToken = /[A-Za-zÀ-ÿА-Яа-я0-9_]/.test(s)
     }

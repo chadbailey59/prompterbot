@@ -137,6 +137,38 @@ export const Content = () => {
               index === Math.min(interimTranscriptIndex + 2, array.length - 1)
                 ? { ref: lastRef }
                 : {}
+
+            const isBracket =
+              textElement.type === "DELIMITER" &&
+              textElement.value.startsWith("[")
+
+            // For brackets, use the next TOKEN's index so the bracket
+            // stays visible until the reader speaks past it.
+            let effectiveIndex = textElement.index
+            if (isBracket) {
+              for (let i = index + 1; i < array.length; i++) {
+                if (array[i].type === "TOKEN") {
+                  effectiveIndex = array[i].index
+                  break
+                }
+              }
+            }
+
+            let className: string
+            if (
+              finalTranscriptIndex > 0 &&
+              effectiveIndex <= finalTranscriptIndex + 1
+            ) {
+              className = "final-transcript"
+            } else if (
+              interimTranscriptIndex > 0 &&
+              effectiveIndex <= interimTranscriptIndex + 1
+            ) {
+              className = isBracket ? "bracket-hint" : "interim-transcript"
+            } else {
+              className = isBracket ? "bracket-hint" : "has-text-white"
+            }
+
             return (
               <span
                 key={textElement.index}
@@ -144,15 +176,7 @@ export const Content = () => {
                   dispatch(setFinalTranscriptIndex(index - 1))
                   dispatch(setInterimTranscriptIndex(index - 1))
                 }}
-                className={
-                  finalTranscriptIndex > 0 &&
-                  textElement.index <= finalTranscriptIndex + 1
-                    ? "final-transcript"
-                    : interimTranscriptIndex > 0 &&
-                        textElement.index <= interimTranscriptIndex + 1
-                      ? "interim-transcript"
-                      : "has-text-white"
-                }
+                className={className}
                 {...itemProps}
                 dangerouslySetInnerHTML={{
                   __html: escape(textElement.value).replace(/\n/g, "<br>"),

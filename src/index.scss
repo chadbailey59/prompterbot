@@ -180,6 +180,40 @@ div.content {
   color: $yellow;
 }
 
+.bracket-hint {
+  color: $cyan;
+  font-style: italic;
+}
+
 .content > span:hover {
   color: $red !important;
+}
+
+/* Floating stop button (visible when teleprompter is running) */
+
+.floating-stop-btn {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 100;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 1px solid $grey-dark;
+  background-color: rgba(0, 0, 0, 0.5);
+  color: $grey-dark;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.8);
+    border-color: $grey;
+  }
+
+  .fa-stop {
+    color: $red;
+    font-size: 1rem;
+  }
 }

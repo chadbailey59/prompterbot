@@ -10,7 +10,10 @@ export interface ContentSliceState {
   interimTranscriptIndex: number
 }
 
-const initialText = 'Click on the "Edit" button and paste your content here...'
+const STORAGE_KEY = "prompterbot-script"
+
+const defaultText = 'Click on the "Edit" button and paste your content here...'
+const initialText = localStorage.getItem(STORAGE_KEY) ?? defaultText
 
 const initialState: ContentSliceState = {
   rawText: initialText,
@@ -31,6 +34,7 @@ export const contentSlice = createAppSlice({
       state.rawText = action.payload
       state.finalTranscriptIndex = -1
       state.interimTranscriptIndex = -1
+      localStorage.setItem(STORAGE_KEY, action.payload)
     }),
 
     setFinalTranscriptIndex: create.reducer(
