@@ -16,6 +16,10 @@ import {
   setOpacity,
   setScrollOffset,
   setLanguage,
+  setFaceX,
+  setFaceY,
+  setFaceSize,
+  setFaceOpacity,
   selectStatus,
   selectHorizontallyFlipped,
   selectVerticallyFlipped,
@@ -24,6 +28,10 @@ import {
   selectOpacity,
   selectScrollOffset,
   selectLanguage,
+  selectFaceX,
+  selectFaceY,
+  selectFaceSize,
+  selectFaceOpacity,
   SUPPORTED_LOCALES,
 } from "./navbarSlice"
 
@@ -42,6 +50,10 @@ export const NavBar = () => {
   const horizontallyFlipped = useAppSelector(selectHorizontallyFlipped)
   const verticallyFlipped = useAppSelector(selectVerticallyFlipped)
   const language = useAppSelector(selectLanguage)
+  const faceX = useAppSelector(selectFaceX)
+  const faceY = useAppSelector(selectFaceY)
+  const faceSize = useAppSelector(selectFaceSize)
+  const faceOpacity = useAppSelector(selectFaceOpacity)
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -55,20 +67,6 @@ export const NavBar = () => {
     document.addEventListener("mousedown", handleClickOutside)
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
-
-  if (status === "started") {
-    return (
-      <button
-        className="floating-stop-btn"
-        onClick={() => dispatch(stopTeleprompter())}
-        title="Stop"
-      >
-        <span className="icon">
-          <i className="fa-solid fa-stop" />
-        </span>
-      </button>
-    )
-  }
 
   return (
     <nav
@@ -209,6 +207,67 @@ export const NavBar = () => {
                     />
                   </div>
                   <hr className="dropdown-divider" />
+                  <div className="dropdown-item slider">
+                    <label className="options-label">🤓 horizontal</label>
+                    <input
+                      type="range"
+                      step="1"
+                      min="0"
+                      max="100"
+                      value={faceX}
+                      onChange={e =>
+                        dispatch(
+                          setFaceX(parseInt(e.currentTarget.value, 10)),
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="dropdown-item slider">
+                    <label className="options-label">🤓 vertical</label>
+                    <input
+                      type="range"
+                      step="1"
+                      min="0"
+                      max="100"
+                      value={faceY}
+                      onChange={e =>
+                        dispatch(
+                          setFaceY(parseInt(e.currentTarget.value, 10)),
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="dropdown-item slider">
+                    <label className="options-label">🤓 size</label>
+                    <input
+                      type="range"
+                      step="10"
+                      min="50"
+                      max="800"
+                      value={faceSize}
+                      onChange={e =>
+                        dispatch(
+                          setFaceSize(parseInt(e.currentTarget.value, 10)),
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="dropdown-item slider">
+                    <label className="options-label">🤓 opacity</label>
+                    <input
+                      type="range"
+                      step="5"
+                      min="0"
+                      max="100"
+                      value={faceOpacity}
+                      onChange={e =>
+                        dispatch(
+                          setFaceOpacity(parseInt(e.currentTarget.value, 10)),
+                        )
+                      }
+                    />
+                  </div>
+                  <hr className="dropdown-divider" />
                   <div className="dropdown-item">
                     <div className="buttons">
                       <button
@@ -250,11 +309,17 @@ export const NavBar = () => {
             <button
               className="button"
               disabled={status === "editing"}
-              onClick={() => dispatch(startTeleprompter())}
-              title="Start"
+              onClick={() =>
+                dispatch(
+                  status === "started" ? stopTeleprompter() : startTeleprompter(),
+                )
+              }
+              title={status === "started" ? "Stop" : "Start"}
             >
               <span className="icon is-small">
-                <i className="fa-solid fa-play" />
+                <i
+                  className={`fa-solid ${status === "started" ? "fa-stop" : "fa-play"}`}
+                />
               </span>
             </button>
           </div>

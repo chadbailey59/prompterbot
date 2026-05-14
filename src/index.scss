@@ -9,6 +9,7 @@ html,
 body {
   height: 100vh;
   overflow: hidden;
+  background-color: $black;
 }
 
 .app {
@@ -23,20 +24,31 @@ body {
 .navbar {
   flex-shrink: 0;
   border-bottom: 1px solid $grey-darker;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  background-color: $black;
 }
 
 .navbar-menu {
   flex: 1;
-  display: flex;
+  display: flex !important;
   align-items: center;
+  background-color: transparent;
+  box-shadow: none;
+  padding: 0;
 }
 
 .navbar-end {
   flex: 1;
   justify-content: flex-end;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.5rem;
+}
+
+.navbar-item .buttons {
+  flex-wrap: nowrap;
 }
 
 .content-area {
@@ -162,6 +174,23 @@ input[type="range"] {
   color: $white;
   padding: 0;
   line-height: inherit;
+}
+
+.content-play {
+  background-color: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+.face-anchor {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 
 .content:focus {

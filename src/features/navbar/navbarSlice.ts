@@ -10,6 +10,10 @@ export interface NavBarSliceState {
   opacity: number
   scrollOffset: number
   language: string
+  faceX: number
+  faceY: number
+  faceSize: number
+  faceOpacity: number
 }
 
 export const SUPPORTED_LOCALES = {
@@ -38,6 +42,13 @@ const detectLanguage = (): string => {
   return "en-US"
 }
 
+const readNumber = (key: string, fallback: number): number => {
+  const raw = localStorage.getItem(key)
+  if (raw === null) return fallback
+  const parsed = parseFloat(raw)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
 const initialState: NavBarSliceState = {
   status: "stopped",
   horizontallyFlipped: false,
@@ -47,6 +58,10 @@ const initialState: NavBarSliceState = {
   opacity: 80,
   scrollOffset: 100,
   language: detectLanguage(),
+  faceX: readNumber("teleprompter-face-x", 50),
+  faceY: readNumber("teleprompter-face-y", 30),
+  faceSize: readNumber("teleprompter-face-size", 300),
+  faceOpacity: readNumber("teleprompter-face-opacity", 100),
 }
 
 export const navbarSlice = createAppSlice({
@@ -101,6 +116,26 @@ export const navbarSlice = createAppSlice({
       state.language = action.payload
       localStorage.setItem("teleprompter-language", action.payload)
     }),
+
+    setFaceX: create.reducer((state, action: PayloadAction<number>) => {
+      state.faceX = action.payload
+      localStorage.setItem("teleprompter-face-x", String(action.payload))
+    }),
+
+    setFaceY: create.reducer((state, action: PayloadAction<number>) => {
+      state.faceY = action.payload
+      localStorage.setItem("teleprompter-face-y", String(action.payload))
+    }),
+
+    setFaceSize: create.reducer((state, action: PayloadAction<number>) => {
+      state.faceSize = action.payload
+      localStorage.setItem("teleprompter-face-size", String(action.payload))
+    }),
+
+    setFaceOpacity: create.reducer((state, action: PayloadAction<number>) => {
+      state.faceOpacity = action.payload
+      localStorage.setItem("teleprompter-face-opacity", String(action.payload))
+    }),
   }),
 
   selectors: {
@@ -112,6 +147,10 @@ export const navbarSlice = createAppSlice({
     selectOpacity: state => state.opacity,
     selectScrollOffset: state => state.scrollOffset,
     selectLanguage: state => state.language,
+    selectFaceX: state => state.faceX,
+    selectFaceY: state => state.faceY,
+    selectFaceSize: state => state.faceSize,
+    selectFaceOpacity: state => state.faceOpacity,
   },
 })
 
@@ -127,6 +166,10 @@ export const {
   setOpacity,
   setScrollOffset,
   setLanguage,
+  setFaceX,
+  setFaceY,
+  setFaceSize,
+  setFaceOpacity,
 } = navbarSlice.actions
 
 export const {
@@ -138,4 +181,8 @@ export const {
   selectOpacity,
   selectScrollOffset,
   selectLanguage,
+  selectFaceX,
+  selectFaceY,
+  selectFaceSize,
+  selectFaceOpacity,
 } = navbarSlice.selectors

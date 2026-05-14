@@ -11,6 +11,10 @@ import {
   selectMargin,
   selectOpacity,
   selectScrollOffset,
+  selectFaceX,
+  selectFaceY,
+  selectFaceSize,
+  selectFaceOpacity,
 } from "../navbar/navbarSlice"
 
 import {
@@ -32,6 +36,10 @@ export const Content = () => {
   const scrollOffset = useAppSelector(selectScrollOffset)
   const horizontallyFlipped = useAppSelector(selectHorizontallyFlipped)
   const verticallyFlipped = useAppSelector(selectVerticallyFlipped)
+  const faceX = useAppSelector(selectFaceX)
+  const faceY = useAppSelector(selectFaceY)
+  const faceSize = useAppSelector(selectFaceSize)
+  const faceOpacity = useAppSelector(selectFaceOpacity)
   const rawText = useAppSelector(selectRawText)
   const textElements = useAppSelector(selectTextElements)
   const finalTranscriptIndex = useAppSelector(selectFinalTranscriptIndex)
@@ -122,8 +130,21 @@ export const Content = () => {
           onChange={e => dispatch(setContent(e.target.value || ""))}
         />
       ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="face-anchor"
+            style={{
+              left: `${faceX}%`,
+              top: `${faceY}%`,
+              fontSize: `${faceSize}px`,
+              opacity: faceOpacity / 100,
+            }}
+          >
+            🤓
+          </div>
         <div
-          className="content"
+          className="content content-play"
           ref={containerRef}
           style={{
             ...style,
@@ -190,6 +211,7 @@ export const Content = () => {
             style={{ height: 0, flexShrink: 0 }}
           />
         </div>
+        </>
       )}
     </main>
   )
