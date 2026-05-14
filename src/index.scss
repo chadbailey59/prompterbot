@@ -171,7 +171,7 @@ input[type="range"] {
   outline: none;
   width: 100%;
   height: 100%;
-  color: $white;
+  color: hsl(0, 0%, 92%);
   padding: 0;
   line-height: inherit;
 }
@@ -180,6 +180,7 @@ input[type="range"] {
   background-color: transparent;
   position: relative;
   z-index: 1;
+  text-align: center;
 }
 
 .face-anchor {
@@ -202,15 +203,15 @@ div.content {
 }
 
 .final-transcript {
-  color: $grey-darker;
+  color: hsl(0, 0%, 70%);
 }
 
 .interim-transcript {
-  color: $yellow;
+  color: hsl(50, 30%, 90%);
 }
 
 .bracket-hint {
-  color: $cyan;
+  color: hsl(190, 25%, 88%);
   font-style: italic;
 }
 

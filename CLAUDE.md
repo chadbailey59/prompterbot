@@ -44,3 +44,12 @@ npm test             # Currently disabled (exit 0)
 - Typed Redux hooks in `src/app/hooks.ts` (`useAppSelector`, `useAppDispatch`)
 - International character support in tokenizer regex (À-ÿ, А-Я, а-я)
 - 7 supported languages with browser auto-detection, default en-US
+
+## Deployment (apollo)
+
+Runs as a systemd user service serving the production build behind Tailscale.
+
+- Service: `~/.config/systemd/user/prompterbot.service` — `ExecStartPre` runs `npm run build`, `ExecStart` runs `npm run preview -- --host 0.0.0.0 --port 47823 --strictPort`.
+- Tailscale mount: `tailscale serve --bg --set-path=/prompterbot 47823` exposes it at `https://apollo.seahorse-peacock.ts.net/prompterbot/` (trailing slash required — the bare `/prompterbot` falls through to the existing `/` mount on :5173; tailscale serve has no exact-path or redirect option, so this is a known limitation).
+- `vite.config.ts` quirks driven by this setup: `base: "./"` so assets resolve correctly after tailscale strips the `/prompterbot` prefix; `preview.allowedHosts` lists the tailnet hostname so vite preview's host check doesn't 403.
+- Manage: `systemctl --user {status,restart} prompterbot`, `journalctl --user -u prompterbot -f`. User services stop at logout unless `loginctl enable-linger chad` is set.
