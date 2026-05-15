@@ -1,19 +1,17 @@
 # Prompterbot
 
-A voice-activated teleprompter that auto-scrolls text as you read it aloud. Built with React 19, TypeScript, Redux Toolkit, Vite, and Bulma CSS.
+A keyboard-driven teleprompter that scrolls your script smoothly while you read. Built with React 19, TypeScript, Redux Toolkit, Vite, and Bulma CSS.
 
-Prompterbot uses speech recognition to listen as you read, matching your spoken words against the script using a Levenshtein distance-based algorithm. It handles off-script reading, mispronunciations, and recognition errors gracefully — so the teleprompter keeps up with you, not the other way around.
+Originally a fork of [Voice-Activated Teleprompter](https://github.com/jlecomte/voice-activated-teleprompter), but the voice/speech-recognition pipeline has been removed in favor of a much simpler manual scroll model.
 
 ## Features
 
-- Real-time speech-to-scroll matching
-- Robust against off-script reading and speech recognition errors
-- Inline hints via `[bracket syntax]` — displayed but ignored by speech matching
-- Stricter matching near bracketed sections to prevent accidental advancement during off-script moments
-- Horizontal flip mode for use with teleprompter mirrors
-- Adjustable font size, margin, opacity, and scroll offset
-- 7 supported languages (Dutch, English, French, German, Italian, Brazilian Portuguese, Spanish) with automatic browser language detection
-- Keyboard shortcuts for hands-free control
+- Buttery-smooth GPU-accelerated scrolling (CSS `translate3d`, subpixel precision)
+- Space-bar start/stop, arrow-key speed and position control
+- Half-screen glides on Up/Down with ease-out animation
+- Horizontal/vertical flip for teleprompter mirrors
+- Adjustable font size, margin, brightness, and scroll speed (persisted in localStorage)
+- "🤓 face" anchor overlay with position/size/opacity controls — for placing a focal point above the camera
 
 ## Getting Started
 
@@ -26,22 +24,20 @@ npm run dev
 
 1. Click **Edit** and paste your script
 2. Click **Edit** again to confirm
-3. Click **Play** and start reading — the text scrolls automatically
-4. Click **Stop** to pause; click **Play** to resume
-5. Click any word to reposition manually
-
-**Hints:** Wrap text in square brackets (e.g. `[pause here]`, `[look at camera]`) to add inline cues that won't interfere with speech matching.
+3. Press **Space** (or click **Play**) to start scrolling
+4. Press **Space** again to pause; press it again to resume
+5. Adjust speed and position with the arrow keys as you go
 
 ## Keyboard Shortcuts
 
-| Key | Action |
-|-----|--------|
-| `Space` | Start/stop the teleprompter |
-| `Escape` | Stop the teleprompter |
-| `Arrow Up` | Jump back 15 words |
-| `Arrow Down` | Jump forward 15 words |
-| `Arrow Left` | Jump back 5 words |
-| `Arrow Right` | Jump forward 5 words |
+| Key           | Action                                       |
+| ------------- | -------------------------------------------- |
+| `Space`       | Start, pause, or resume scrolling            |
+| `Escape`      | Stop and return to play-start state          |
+| `Arrow Left`  | Slow down (−5)                               |
+| `Arrow Right` | Speed up (+5)                                |
+| `Arrow Up`    | Glide back half a screen                     |
+| `Arrow Down`  | Glide forward half a screen                  |
 
 ## Commands
 
@@ -57,4 +53,4 @@ npm run type-check   # tsc --noEmit
 
 ## Acknowledgments
 
-Prompterbot is a fork of [Voice-Activated Teleprompter](https://github.com/jlecomte/voice-activated-teleprompter) by [Julien Lecomte](https://github.com/jlecomte). Thanks to Julien for building and open-sourcing the original project — it provided a solid foundation for this work.
+Prompterbot is a fork of [Voice-Activated Teleprompter](https://github.com/jlecomte/voice-activated-teleprompter) by [Julien Lecomte](https://github.com/jlecomte). Thanks to Julien for building and open-sourcing the original project — it provided the foundation this version grew out of.

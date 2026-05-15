@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Prompterbot is a voice-activated teleprompter SPA that auto-scrolls text using speech recognition. Built with React 19, TypeScript, Redux Toolkit, Vite, and Bulma CSS. Uses Chrome's `webkitSpeechRecognition` API for speech input and a Levenshtein distance-based algorithm for robust word matching (handles off-script reading and recognition errors). Forked from [jlecomte/voice-activated-teleprompter](https://github.com/jlecomte/voice-activated-teleprompter).
+Prompterbot is a keyboard-driven teleprompter SPA that scrolls your script smoothly. Built with React 19, TypeScript, Redux Toolkit, Vite, and Bulma CSS. The voice/speech-recognition pipeline from the original fork ([jlecomte/voice-activated-teleprompter](https://github.com/jlecomte/voice-activated-teleprompter)) was removed in favor of a much simpler manual scroll model: a CSS `transform: translate3d` on an inner wrapper, driven by a rAF loop and controlled with the keyboard.
 
 ## Commands
 
@@ -22,28 +22,33 @@ npm test             # Currently disabled (exit 0)
 ## Architecture
 
 **State management:** Redux Toolkit with two slices:
-- `navbarSlice` — UI controls: status ("editing"/"started"/"stopped"), display settings (fontSize, margin, opacity, scrollOffset), view transforms (flip), language
-- `contentSlice` — Text content and speech tracking: rawText, tokenized textElements, finalTranscriptIndex, interimTranscriptIndex
 
-**Async actions** in `src/app/thunks.ts`: `startTeleprompter`, `stopTeleprompter`, `changeLanguage` — coordinate between the SpeechRecognizer and Redux state.
+- `navbarSlice` — UI controls: status ("editing"/"started"/"stopped"), display settings (fontSize, margin, opacity, scrollSpeed), view transforms (flip H/V), face anchor (faceX/Y/size/opacity). All numeric settings persist to `localStorage` via a `readNumber(key, fallback)` helper.
+- `contentSlice` — Just `rawText` (persisted to `localStorage` under `prompterbot-script`).
 
-**Core speech matching pipeline** (`src/lib/`):
-1. `word-tokenizer.ts` — Tokenizes text into words/delimiters; text in `[brackets]` becomes non-matching hints
-2. `speech-recognizer.ts` — Wraps Web Speech API with continuous listening and auto-restart
-3. `speech-matcher.ts` — Matches spoken words to reference text using Levenshtein distance (`levenshtein.ts`)
-4. Matched positions update `finalTranscriptIndex`/`interimTranscriptIndex` in contentSlice, driving auto-scroll
+**Async actions** in `src/app/thunks.ts`: thin wrappers around `start`/`stop` reducers. No external integrations.
 
-**Component tree:** `App` → `NavBar` (controls/settings) + `Content` (edit textarea or scrolling display)
+**Scroll mechanism** (`src/features/content/Content.tsx`):
 
-**Keyboard shortcuts** (implemented in `Content.tsx`, disabled during edit mode): Space=start/stop, Escape=stop, arrows=jump words, click=reposition.
+- Outer `.content-play` is a fixed viewport with `overflow: hidden`.
+- Inner `.content-inner` renders the raw script as a single string with `white-space: pre-wrap` and is animated via `transform: translate3d(0, -offsetPx, 0)`. Subpixel precision + GPU compositing → no scrollbar reflow, no integer-pixel snapping.
+- A rAF loop runs only while `status === "started"` and the local `isScrolling` flag is on. It advances `offsetRef` by `scrollSpeed * dt` per frame and writes the transform.
+- `glideTo(target)` ease-out animation (300ms, cubic) handles Up/Down half-screen jumps. A new glide cancels any in-flight one.
+
+**Component tree:** `App` → `NavBar` (top bar + two fixed side panels of sliders) + `Content` (edit textarea or scrolling viewport).
+
+**Keyboard shortcuts** (in `Content.tsx`, ignored in edit mode):
+
+- `Space` — first press starts playback + begins scrolling; subsequent presses toggle scrolling on/off
+- `Escape` — stop (exits play mode)
+- `←` / `→` — adjust `scrollSpeed` by ±5, clamped to [5, 100]
+- `↑` / `↓` — glide back/forward half a viewport height
 
 ## Code Style
 
 - No semicolons, arrow parens "avoid" (see `.prettierrc.json`)
 - ESLint extends `react-app` with prettier integration
 - Typed Redux hooks in `src/app/hooks.ts` (`useAppSelector`, `useAppDispatch`)
-- International character support in tokenizer regex (À-ÿ, А-Я, а-я)
-- 7 supported languages with browser auto-detection, default en-US
 
 ## Deployment (apollo)
 
