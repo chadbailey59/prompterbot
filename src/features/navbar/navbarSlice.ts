@@ -9,37 +9,10 @@ export interface NavBarSliceState {
   margin: number
   opacity: number
   scrollSpeed: number
-  language: string
   faceX: number
   faceY: number
   faceSize: number
   faceOpacity: number
-}
-
-export const SUPPORTED_LOCALES = {
-  "nl-NL": "🇳🇱 Dutch (Netherlands)",
-  "en-US": "🇺🇸 English (USA)",
-  "fr-FR": "🇫🇷 French (France)",
-  "de-DE": "🇩🇪 German (Germany)",
-  "it-IT": "🇮🇹 Italian (Italy)",
-  "pt-BR": "🇧🇷 Portuguese (Brazil)",
-  "es-ES": "🇪🇸 Spanish (Spain)",
-}
-
-// Detect browser language and default to pt-BR if Portuguese, otherwise en-US
-const detectLanguage = (): string => {
-  const savedLanguage = localStorage.getItem("teleprompter-language")
-  if (savedLanguage) {
-    return savedLanguage
-  }
-
-  if (SUPPORTED_LOCALES.hasOwnProperty(navigator.language)) {
-    return navigator.language
-  }
-
-  // TODO: Try to find a "best match", for example if `navigator.language` is `fr-CA` or just `fr`...
-
-  return "en-US"
 }
 
 const readNumber = (key: string, fallback: number): number => {
@@ -56,8 +29,7 @@ const initialState: NavBarSliceState = {
   fontSize: readNumber("teleprompter-font-size", 30),
   margin: readNumber("teleprompter-margin", 10),
   opacity: readNumber("teleprompter-opacity", 80),
-  scrollSpeed: readNumber("teleprompter-scroll-speed", 80),
-  language: detectLanguage(),
+  scrollSpeed: readNumber("teleprompter-scroll-speed", 30),
   faceX: readNumber("teleprompter-face-x", 50),
   faceY: readNumber("teleprompter-face-y", 30),
   faceSize: readNumber("teleprompter-face-size", 300),
@@ -116,11 +88,6 @@ export const navbarSlice = createAppSlice({
       localStorage.setItem("teleprompter-scroll-speed", String(action.payload))
     }),
 
-    setLanguage: create.reducer((state, action: PayloadAction<string>) => {
-      state.language = action.payload
-      localStorage.setItem("teleprompter-language", action.payload)
-    }),
-
     setFaceX: create.reducer((state, action: PayloadAction<number>) => {
       state.faceX = action.payload
       localStorage.setItem("teleprompter-face-x", String(action.payload))
@@ -150,7 +117,6 @@ export const navbarSlice = createAppSlice({
     selectVerticallyFlipped: state => state.verticallyFlipped,
     selectOpacity: state => state.opacity,
     selectScrollSpeed: state => state.scrollSpeed,
-    selectLanguage: state => state.language,
     selectFaceX: state => state.faceX,
     selectFaceY: state => state.faceY,
     selectFaceSize: state => state.faceSize,
@@ -169,7 +135,6 @@ export const {
   setMargin,
   setOpacity,
   setScrollSpeed,
-  setLanguage,
   setFaceX,
   setFaceY,
   setFaceSize,
@@ -184,7 +149,6 @@ export const {
   selectVerticallyFlipped,
   selectOpacity,
   selectScrollSpeed,
-  selectLanguage,
   selectFaceX,
   selectFaceY,
   selectFaceSize,

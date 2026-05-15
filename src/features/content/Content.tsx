@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from "react"
-import { escape } from "html-escaper"
+import { useEffect, useRef, useState } from "react"
 import { useAppDispatch, useAppSelector } from "../../app/hooks"
-import { setContent, setFinalTranscriptIndex, setInterimTranscriptIndex, setIsSpeaking } from "./contentSlice"
+import { setContent, selectRawText } from "./contentSlice"
 
 import {
+  setScrollSpeed,
   selectStatus,
   selectHorizontallyFlipped,
   selectVerticallyFlipped,
@@ -17,15 +17,11 @@ import {
   selectFaceOpacity,
 } from "../navbar/navbarSlice"
 
-import {
-  selectRawText,
-  selectTextElements,
-  selectFinalTranscriptIndex,
-  selectInterimTranscriptIndex,
-  selectIsSpeaking,
-} from "./contentSlice"
-
 import { startTeleprompter, stopTeleprompter } from "../../app/thunks"
+
+const SPEED_MIN = 5
+const SPEED_MAX = 100
+const SPEED_STEP = 5
 
 export const Content = () => {
   const dispatch = useAppDispatch()
@@ -35,7 +31,6 @@ export const Content = () => {
   const margin = useAppSelector(selectMargin)
   const opacity = useAppSelector(selectOpacity)
   const scrollSpeed = useAppSelector(selectScrollSpeed)
-  const isSpeaking = useAppSelector(selectIsSpeaking)
   const horizontallyFlipped = useAppSelector(selectHorizontallyFlipped)
   const verticallyFlipped = useAppSelector(selectVerticallyFlipped)
   const faceX = useAppSelector(selectFaceX)
@@ -43,243 +38,196 @@ export const Content = () => {
   const faceSize = useAppSelector(selectFaceSize)
   const faceOpacity = useAppSelector(selectFaceOpacity)
   const rawText = useAppSelector(selectRawText)
-  const textElements = useAppSelector(selectTextElements)
-  const finalTranscriptIndex = useAppSelector(selectFinalTranscriptIndex)
-  const interimTranscriptIndex = useAppSelector(selectInterimTranscriptIndex)
 
-  const style = {
-    fontSize: `${fontSize}px`,
-    padding: `0 ${margin}px`,
-  }
+  const [isScrolling, setIsScrolling] = useState(false)
 
-  const containerRef = useRef<null | HTMLDivElement>(null)
-  const lastRef = useRef<null | HTMLDivElement>(null)
-  const bottomSpacerRef = useRef<null | HTMLDivElement>(null)
+  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const innerRef = useRef<HTMLDivElement | null>(null)
+  const offsetRef = useRef(0)
   const rafRef = useRef<number | null>(null)
-
-  // VAD-gated constant-speed scroll. While voice is detected, ramp scroll
-  // velocity up to scrollSpeed (px/sec); while silent, ramp it down to 0.
-  // Ramping is exponential so brief speech bursts don't jerk the view.
-  const isSpeakingRef = useRef(isSpeaking)
+  const lastFrameRef = useRef(0)
   const scrollSpeedRef = useRef(scrollSpeed)
-  const velocityRef = useRef(0)
-  const lastFrameTimeRef = useRef(0)
-  const fractionalScrollRef = useRef(0)
+  const isScrollingRef = useRef(isScrolling)
+  const jumpRafRef = useRef<number | null>(null)
 
-  useEffect(() => {
-    isSpeakingRef.current = isSpeaking
-  }, [isSpeaking])
   useEffect(() => {
     scrollSpeedRef.current = scrollSpeed
   }, [scrollSpeed])
+  useEffect(() => {
+    isScrollingRef.current = isScrolling
+  }, [isScrolling])
 
+  const maxOffset = () => {
+    const viewport = viewportRef.current
+    const inner = innerRef.current
+    if (!viewport || !inner) return 0
+    return Math.max(0, inner.scrollHeight - viewport.clientHeight)
+  }
+
+  const applyOffset = () => {
+    if (innerRef.current) {
+      innerRef.current.style.transform = `translate3d(0, ${-offsetRef.current}px, 0)`
+    }
+  }
+
+  const setOffset = (next: number) => {
+    offsetRef.current = Math.max(0, Math.min(next, maxOffset()))
+    applyOffset()
+  }
+
+  const glideTo = (target: number) => {
+    if (jumpRafRef.current !== null) cancelAnimationFrame(jumpRafRef.current)
+    const start = offsetRef.current
+    const clamped = Math.max(0, Math.min(target, maxOffset()))
+    const distance = clamped - start
+    if (distance === 0) return
+    const duration = 300
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / duration)
+      const eased = 1 - Math.pow(1 - t, 3)
+      setOffset(start + distance * eased)
+      if (t < 1) {
+        jumpRafRef.current = requestAnimationFrame(step)
+      } else {
+        jumpRafRef.current = null
+      }
+    }
+    jumpRafRef.current = requestAnimationFrame(step)
+  }
+
+  // Reset position when leaving edit mode or when content changes.
   useEffect(() => {
     if (status !== "started") {
+      setIsScrolling(false)
+    }
+    if (status === "editing") {
+      offsetRef.current = 0
+      applyOffset()
+    }
+  }, [status, rawText])
+
+  // rAF scroll loop, runs whenever play mode is on and scrolling is enabled.
+  useEffect(() => {
+    if (status !== "started" || !isScrolling) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
       rafRef.current = null
-      velocityRef.current = 0
-      fractionalScrollRef.current = 0
       return
     }
 
-    lastFrameTimeRef.current = performance.now()
-    velocityRef.current = 0
-    fractionalScrollRef.current = 0
-
-    // Time constants (seconds) for the exponential ramp.
-    const ATTACK_TAU = 0.25
-    const RELEASE_TAU = 0.6
-
+    lastFrameRef.current = performance.now()
     const tick = () => {
-      const container = containerRef.current
-      if (!container) {
+      const now = performance.now()
+      const dt = Math.min((now - lastFrameRef.current) / 1000, 0.1)
+      lastFrameRef.current = now
+
+      const next = offsetRef.current + scrollSpeedRef.current * dt
+      const max = maxOffset()
+      offsetRef.current = next >= max ? max : next
+      applyOffset()
+
+      if (offsetRef.current >= max) {
         rafRef.current = null
+        setIsScrolling(false)
         return
       }
-
-      const now = performance.now()
-      const dt = Math.min((now - lastFrameTimeRef.current) / 1000, 0.1)
-      lastFrameTimeRef.current = now
-
-      const target = isSpeakingRef.current ? scrollSpeedRef.current : 0
-      const tau = isSpeakingRef.current ? ATTACK_TAU : RELEASE_TAU
-      const alpha = 1 - Math.exp(-dt / tau)
-      velocityRef.current += (target - velocityRef.current) * alpha
-
-      // Accumulate sub-pixel motion so slow speeds still produce smooth scroll.
-      fractionalScrollRef.current += velocityRef.current * dt
-      const whole = Math.floor(fractionalScrollRef.current)
-      if (whole > 0) {
-        container.scrollTop += whole
-        fractionalScrollRef.current -= whole
-      }
-
       rafRef.current = requestAnimationFrame(tick)
     }
-
     rafRef.current = requestAnimationFrame(tick)
 
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
       rafRef.current = null
     }
-  }, [status])
+  }, [status, isScrolling])
 
-  // Reset scroll to the top whenever the script is restarted from the beginning.
+  // Keyboard controls during playback.
   useEffect(() => {
-    if (
-      containerRef.current &&
-      finalTranscriptIndex === -1 &&
-      interimTranscriptIndex === -1
-    ) {
-      containerRef.current.scrollTop = 0
-    }
-  }, [finalTranscriptIndex, interimTranscriptIndex])
+    if (status === "editing") return
 
-  useLayoutEffect(() => {
-    if (!containerRef.current || !bottomSpacerRef.current) {
-      return
-    }
-
-    const containerHeight = containerRef.current.clientHeight
-    bottomSpacerRef.current.style.height = `${containerHeight}px`
-  }, [textElements.length])
-
-  useEffect(() => {
-    const handleKeyPress = (event: KeyboardEvent) => {
-      if (status === "editing") return;
-
-      const maxIndex = textElements.length - 1;
-
+    const handleKey = (event: KeyboardEvent) => {
       if (event.code === "Escape") {
-        event.preventDefault();
-        dispatch(stopTeleprompter());
+        event.preventDefault()
+        dispatch(stopTeleprompter())
       } else if (event.code === "Space") {
-        event.preventDefault();
+        event.preventDefault()
         if (status === "stopped") {
-          dispatch(startTeleprompter());
-          dispatch(setIsSpeaking(true));
-        } else if (status === "started") {
-          dispatch(setIsSpeaking(!isSpeaking));
+          dispatch(startTeleprompter())
+          setIsScrolling(true)
+        } else {
+          setIsScrolling(prev => !prev)
         }
-      } else if (event.code === "ArrowUp") {
-        event.preventDefault();
-        dispatch(setFinalTranscriptIndex(Math.max(-1, finalTranscriptIndex - 15)));
-        dispatch(setInterimTranscriptIndex(Math.max(-1, interimTranscriptIndex - 15)));
       } else if (event.code === "ArrowLeft") {
-        event.preventDefault();
-        dispatch(setFinalTranscriptIndex(Math.max(-1, finalTranscriptIndex - 5)));
-        dispatch(setInterimTranscriptIndex(Math.max(-1, interimTranscriptIndex - 5)));
-      } else if (event.code === "ArrowDown") {
-        event.preventDefault();
-        dispatch(setFinalTranscriptIndex(Math.min(maxIndex, finalTranscriptIndex + 15)));
-        dispatch(setInterimTranscriptIndex(Math.min(maxIndex, interimTranscriptIndex + 15)));
+        event.preventDefault()
+        dispatch(
+          setScrollSpeed(Math.max(SPEED_MIN, scrollSpeedRef.current - SPEED_STEP)),
+        )
       } else if (event.code === "ArrowRight") {
-        event.preventDefault();
-        dispatch(setFinalTranscriptIndex(Math.min(maxIndex, finalTranscriptIndex + 5)));
-        dispatch(setInterimTranscriptIndex(Math.min(maxIndex, interimTranscriptIndex + 5)));
+        event.preventDefault()
+        dispatch(
+          setScrollSpeed(Math.min(SPEED_MAX, scrollSpeedRef.current + SPEED_STEP)),
+        )
+      } else if (event.code === "ArrowUp") {
+        event.preventDefault()
+        const jump = (viewportRef.current?.clientHeight ?? 0) / 2
+        glideTo(offsetRef.current - jump)
+      } else if (event.code === "ArrowDown") {
+        event.preventDefault()
+        const jump = (viewportRef.current?.clientHeight ?? 0) / 2
+        glideTo(offsetRef.current + jump)
       }
-    };
+    }
 
-    window.addEventListener("keydown", handleKeyPress);
-    return () => {
-      window.removeEventListener("keydown", handleKeyPress);
-    };
-  })
+    window.addEventListener("keydown", handleKey)
+    return () => window.removeEventListener("keydown", handleKey)
+  }, [status, dispatch])
 
-  return (
-    <main className="content-area">
-      {status === "editing" ? (
+  if (status === "editing") {
+    return (
+      <main className="content-area">
         <textarea
           className="content"
-          style={style}
+          style={{ fontSize: `${fontSize}px`, padding: `0 ${margin}px` }}
           value={rawText}
           onChange={e => dispatch(setContent(e.target.value || ""))}
         />
-      ) : (
-        <>
-          <div
-            aria-hidden="true"
-            className="face-anchor"
-            style={{
-              left: `${faceX}%`,
-              top: `${faceY}%`,
-              fontSize: `${faceSize}px`,
-              opacity: faceOpacity / 100,
-            }}
-          >
-            🤓
-          </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="content-area">
+      <div
+        aria-hidden="true"
+        className="face-anchor"
+        style={{
+          left: `${faceX}%`,
+          top: `${faceY}%`,
+          fontSize: `${faceSize}px`,
+          opacity: faceOpacity / 100,
+        }}
+      >
+        🤓
+      </div>
+      <div
+        ref={viewportRef}
+        className="content content-play"
+        style={{
+          opacity: opacity / 100,
+          transform: `scale(${horizontallyFlipped ? "-1" : "1"}, ${verticallyFlipped ? "-1" : "1"})`,
+        }}
+      >
         <div
-          className="content content-play"
-          ref={containerRef}
+          ref={innerRef}
+          className="content-inner"
           style={{
-            ...style,
-            opacity: opacity / 100,
-            transform: `scale(${horizontallyFlipped ? "-1" : "1"}, ${verticallyFlipped ? "-1" : "1"})`,
+            fontSize: `${fontSize}px`,
+            padding: `0 ${margin}px`,
           }}
         >
-          {textElements.map((textElement, index, array) => {
-            const itemProps =
-              interimTranscriptIndex > 0 &&
-              index === Math.min(interimTranscriptIndex, array.length - 1)
-                ? { ref: lastRef }
-                : {}
-
-            const isBracket =
-              textElement.type === "DELIMITER" &&
-              textElement.value.startsWith("[")
-
-            // For brackets, use the next TOKEN's index so the bracket
-            // stays visible until the reader speaks past it.
-            let effectiveIndex = textElement.index
-            if (isBracket) {
-              for (let i = index + 1; i < array.length; i++) {
-                if (array[i].type === "TOKEN") {
-                  effectiveIndex = array[i].index
-                  break
-                }
-              }
-            }
-
-            let className: string
-            if (
-              finalTranscriptIndex > 0 &&
-              effectiveIndex <= finalTranscriptIndex + 1
-            ) {
-              className = "final-transcript"
-            } else if (
-              interimTranscriptIndex > 0 &&
-              effectiveIndex <= interimTranscriptIndex + 1
-            ) {
-              className = isBracket ? "bracket-hint" : "interim-transcript"
-            } else {
-              className = isBracket ? "bracket-hint" : "has-text-white"
-            }
-
-            return (
-              <span
-                key={textElement.index}
-                onClick={() => {
-                  dispatch(setFinalTranscriptIndex(index - 1))
-                  dispatch(setInterimTranscriptIndex(index - 1))
-                }}
-                className={className}
-                {...itemProps}
-                dangerouslySetInnerHTML={{
-                  __html: escape(textElement.value).replace(/\n/g, "<br>"),
-                }}
-              />
-            )
-          })}
-          <div
-            aria-hidden="true"
-            ref={bottomSpacerRef}
-            style={{ height: 0, flexShrink: 0 }}
-          />
+          {rawText}
         </div>
-        </>
-      )}
+      </div>
     </main>
   )
 }

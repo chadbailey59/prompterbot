@@ -186,16 +186,16 @@ input[type="range"] {
   position: relative;
   z-index: 1;
   text-align: center;
-  // Always reserve the scrollbar gutter so text width never changes mid-scroll
-  // when the scrollbar appears or disappears, which would reflow lines and
-  // cause apparent "jumping" of the scroll position.
-  overflow-y: scroll;
-  scrollbar-width: none;
-  scrollbar-color: transparent transparent;
+  overflow: hidden;
+}
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
+.content-inner {
+  width: 100%;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 
 .face-anchor {
@@ -215,23 +215,6 @@ input[type="range"] {
 
 div.content {
   cursor: default;
-}
-
-.final-transcript {
-  color: hsl(0, 0%, 70%);
-}
-
-.interim-transcript {
-  color: hsl(50, 30%, 90%);
-}
-
-.bracket-hint {
-  color: hsl(190, 25%, 88%);
-  font-style: italic;
-}
-
-.content > span:hover {
-  color: $red !important;
 }
 
 /* Side panels (always-visible slider groups on left & right edges) */

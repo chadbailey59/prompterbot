@@ -15,7 +15,6 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@deepgram/sdk": "^4.11.3",
     "@reduxjs/toolkit": "^2.9.0",
     "bulma-extensions": "^6.2.7",
     "bulma-slider": "^2.0.5",

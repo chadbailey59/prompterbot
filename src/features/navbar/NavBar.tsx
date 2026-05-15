@@ -23,8 +23,6 @@ import {
   selectFaceOpacity,
 } from "./navbarSlice"
 
-import { resetTranscriptionIndices } from "../content/contentSlice"
-
 type SliderProps = {
   label: string
   value: number
@@ -85,16 +83,6 @@ export const NavBar = () => {
               >
                 <span className="icon is-small">
                   <i className="fa-solid fa-pencil" />
-                </span>
-              </button>
-              <button
-                className="button"
-                disabled={status !== "stopped"}
-                onClick={() => dispatch(resetTranscriptionIndices())}
-                title="Restart from the beginning"
-              >
-                <span className="icon is-small">
-                  <i className="fa-solid fa-arrows-rotate" />
                 </span>
               </button>
               <button
@@ -183,7 +171,7 @@ export const NavBar = () => {
         <Slider
           label="Scroll speed"
           value={scrollSpeed}
-          min={10}
+          min={5}
           max={100}
           step={1}
           onChange={v => dispatch(setScrollSpeed(v))}
