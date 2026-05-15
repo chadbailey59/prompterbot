@@ -8,7 +8,7 @@ export interface NavBarSliceState {
   fontSize: number
   margin: number
   opacity: number
-  scrollOffset: number
+  scrollSpeed: number
   language: string
   faceX: number
   faceY: number
@@ -53,10 +53,10 @@ const initialState: NavBarSliceState = {
   status: "stopped",
   horizontallyFlipped: false,
   verticallyFlipped: false,
-  fontSize: 30,
-  margin: 10,
-  opacity: 80,
-  scrollOffset: 100,
+  fontSize: readNumber("teleprompter-font-size", 30),
+  margin: readNumber("teleprompter-margin", 10),
+  opacity: readNumber("teleprompter-opacity", 80),
+  scrollSpeed: readNumber("teleprompter-scroll-speed", 80),
   language: detectLanguage(),
   faceX: readNumber("teleprompter-face-x", 50),
   faceY: readNumber("teleprompter-face-y", 30),
@@ -98,18 +98,22 @@ export const navbarSlice = createAppSlice({
 
     setFontSize: create.reducer((state, action: PayloadAction<number>) => {
       state.fontSize = action.payload
+      localStorage.setItem("teleprompter-font-size", String(action.payload))
     }),
 
     setMargin: create.reducer((state, action: PayloadAction<number>) => {
       state.margin = action.payload
+      localStorage.setItem("teleprompter-margin", String(action.payload))
     }),
 
     setOpacity: create.reducer((state, action: PayloadAction<number>) => {
       state.opacity = action.payload
+      localStorage.setItem("teleprompter-opacity", String(action.payload))
     }),
 
-    setScrollOffset: create.reducer((state, action: PayloadAction<number>) => {
-      state.scrollOffset = action.payload
+    setScrollSpeed: create.reducer((state, action: PayloadAction<number>) => {
+      state.scrollSpeed = action.payload
+      localStorage.setItem("teleprompter-scroll-speed", String(action.payload))
     }),
 
     setLanguage: create.reducer((state, action: PayloadAction<string>) => {
@@ -145,7 +149,7 @@ export const navbarSlice = createAppSlice({
     selectHorizontallyFlipped: state => state.horizontallyFlipped,
     selectVerticallyFlipped: state => state.verticallyFlipped,
     selectOpacity: state => state.opacity,
-    selectScrollOffset: state => state.scrollOffset,
+    selectScrollSpeed: state => state.scrollSpeed,
     selectLanguage: state => state.language,
     selectFaceX: state => state.faceX,
     selectFaceY: state => state.faceY,
@@ -164,7 +168,7 @@ export const {
   setFontSize,
   setMargin,
   setOpacity,
-  setScrollOffset,
+  setScrollSpeed,
   setLanguage,
   setFaceX,
   setFaceY,
@@ -179,7 +183,7 @@ export const {
   selectHorizontallyFlipped,
   selectVerticallyFlipped,
   selectOpacity,
-  selectScrollOffset,
+  selectScrollSpeed,
   selectLanguage,
   selectFaceX,
   selectFaceY,

@@ -1,61 +1,14 @@
 import type { AppThunk } from "./store"
 import { start, stop } from "../features/navbar/navbarSlice"
-import {
-  setFinalTranscriptIndex,
-  setInterimTranscriptIndex,
-} from "../features/content/contentSlice"
-import SpeechRecognizer from "../lib/speech-recognizer"
-import { computeSpeechRecognitionTokenIndex } from "../lib/speech-matcher"
+import { setIsSpeaking } from "../features/content/contentSlice"
 
-let speechRecognizer: SpeechRecognizer | null = null
-
-export const startTeleprompter = (): AppThunk => async (dispatch, getState) => {
+export const startTeleprompter = (): AppThunk => dispatch => {
   dispatch(start())
-
-  const { language } = getState().navbar
-  speechRecognizer = new SpeechRecognizer(language)
-
-  speechRecognizer.onresult(
-    (final_transcript: string, interim_transcript: string) => {
-      const {
-        textElements,
-        finalTranscriptIndex: lastFinalTranscriptIndex,
-      } = getState().content
-
-      if (final_transcript !== "") {
-        const finalTranscriptIndex = computeSpeechRecognitionTokenIndex(
-          final_transcript,
-          textElements,
-          lastFinalTranscriptIndex,
-        )
-        dispatch(setFinalTranscriptIndex(finalTranscriptIndex))
-      }
-
-      if (interim_transcript !== "") {
-        const interimTranscriptIndex = computeSpeechRecognitionTokenIndex(
-          interim_transcript,
-          textElements,
-          lastFinalTranscriptIndex,
-        )
-        dispatch(setInterimTranscriptIndex(interimTranscriptIndex))
-      }
-    },
-  )
-
-  await speechRecognizer.start()
 }
 
 export const stopTeleprompter = (): AppThunk => dispatch => {
-  if (speechRecognizer !== null) {
-    speechRecognizer.stop()
-    speechRecognizer = null
-  }
-
+  dispatch(setIsSpeaking(false))
   dispatch(stop())
 }
 
-export const changeLanguage = (language: string): AppThunk => dispatch => {
-  if (speechRecognizer !== null) {
-    speechRecognizer.setLanguage(language)
-  }
-}
+export const changeLanguage = (_language: string): AppThunk => () => {}

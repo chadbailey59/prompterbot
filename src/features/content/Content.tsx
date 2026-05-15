@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react"
 import { escape } from "html-escaper"
 import { useAppDispatch, useAppSelector } from "../../app/hooks"
-import { setContent, setFinalTranscriptIndex, setInterimTranscriptIndex } from "./contentSlice"
+import { setContent, setFinalTranscriptIndex, setInterimTranscriptIndex, setIsSpeaking } from "./contentSlice"
 
 import {
   selectStatus,
@@ -10,7 +10,7 @@ import {
   selectFontSize,
   selectMargin,
   selectOpacity,
-  selectScrollOffset,
+  selectScrollSpeed,
   selectFaceX,
   selectFaceY,
   selectFaceSize,
@@ -22,6 +22,7 @@ import {
   selectTextElements,
   selectFinalTranscriptIndex,
   selectInterimTranscriptIndex,
+  selectIsSpeaking,
 } from "./contentSlice"
 
 import { startTeleprompter, stopTeleprompter } from "../../app/thunks"
@@ -33,7 +34,8 @@ export const Content = () => {
   const fontSize = useAppSelector(selectFontSize)
   const margin = useAppSelector(selectMargin)
   const opacity = useAppSelector(selectOpacity)
-  const scrollOffset = useAppSelector(selectScrollOffset)
+  const scrollSpeed = useAppSelector(selectScrollSpeed)
+  const isSpeaking = useAppSelector(selectIsSpeaking)
   const horizontallyFlipped = useAppSelector(selectHorizontallyFlipped)
   const verticallyFlipped = useAppSelector(selectVerticallyFlipped)
   const faceX = useAppSelector(selectFaceX)
@@ -53,22 +55,86 @@ export const Content = () => {
   const containerRef = useRef<null | HTMLDivElement>(null)
   const lastRef = useRef<null | HTMLDivElement>(null)
   const bottomSpacerRef = useRef<null | HTMLDivElement>(null)
+  const rafRef = useRef<number | null>(null)
+
+  // VAD-gated constant-speed scroll. While voice is detected, ramp scroll
+  // velocity up to scrollSpeed (px/sec); while silent, ramp it down to 0.
+  // Ramping is exponential so brief speech bursts don't jerk the view.
+  const isSpeakingRef = useRef(isSpeaking)
+  const scrollSpeedRef = useRef(scrollSpeed)
+  const velocityRef = useRef(0)
+  const lastFrameTimeRef = useRef(0)
+  const fractionalScrollRef = useRef(0)
 
   useEffect(() => {
-    if (containerRef.current) {
-      if (lastRef.current) {
-        containerRef.current.scrollTo({
-          top: Math.max(lastRef.current.offsetTop - scrollOffset, 0),
-          behavior: "auto",
-        })
-      } else {
-        containerRef.current.scrollTo({
-          top: 0,
-          behavior: "auto",
-        })
-      }
+    isSpeakingRef.current = isSpeaking
+  }, [isSpeaking])
+  useEffect(() => {
+    scrollSpeedRef.current = scrollSpeed
+  }, [scrollSpeed])
+
+  useEffect(() => {
+    if (status !== "started") {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+      velocityRef.current = 0
+      fractionalScrollRef.current = 0
+      return
     }
-  }, [interimTranscriptIndex, finalTranscriptIndex, scrollOffset])
+
+    lastFrameTimeRef.current = performance.now()
+    velocityRef.current = 0
+    fractionalScrollRef.current = 0
+
+    // Time constants (seconds) for the exponential ramp.
+    const ATTACK_TAU = 0.25
+    const RELEASE_TAU = 0.6
+
+    const tick = () => {
+      const container = containerRef.current
+      if (!container) {
+        rafRef.current = null
+        return
+      }
+
+      const now = performance.now()
+      const dt = Math.min((now - lastFrameTimeRef.current) / 1000, 0.1)
+      lastFrameTimeRef.current = now
+
+      const target = isSpeakingRef.current ? scrollSpeedRef.current : 0
+      const tau = isSpeakingRef.current ? ATTACK_TAU : RELEASE_TAU
+      const alpha = 1 - Math.exp(-dt / tau)
+      velocityRef.current += (target - velocityRef.current) * alpha
+
+      // Accumulate sub-pixel motion so slow speeds still produce smooth scroll.
+      fractionalScrollRef.current += velocityRef.current * dt
+      const whole = Math.floor(fractionalScrollRef.current)
+      if (whole > 0) {
+        container.scrollTop += whole
+        fractionalScrollRef.current -= whole
+      }
+
+      rafRef.current = requestAnimationFrame(tick)
+    }
+
+    rafRef.current = requestAnimationFrame(tick)
+
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+  }, [status])
+
+  // Reset scroll to the top whenever the script is restarted from the beginning.
+  useEffect(() => {
+    if (
+      containerRef.current &&
+      finalTranscriptIndex === -1 &&
+      interimTranscriptIndex === -1
+    ) {
+      containerRef.current.scrollTop = 0
+    }
+  }, [finalTranscriptIndex, interimTranscriptIndex])
 
   useLayoutEffect(() => {
     if (!containerRef.current || !bottomSpacerRef.current) {
@@ -76,8 +142,8 @@ export const Content = () => {
     }
 
     const containerHeight = containerRef.current.clientHeight
-    bottomSpacerRef.current.style.height = `${scrollOffset + containerHeight}px`
-  }, [scrollOffset, textElements.length])
+    bottomSpacerRef.current.style.height = `${containerHeight}px`
+  }, [textElements.length])
 
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
@@ -92,8 +158,9 @@ export const Content = () => {
         event.preventDefault();
         if (status === "stopped") {
           dispatch(startTeleprompter());
+          dispatch(setIsSpeaking(true));
         } else if (status === "started") {
-          dispatch(stopTeleprompter());
+          dispatch(setIsSpeaking(!isSpeaking));
         }
       } else if (event.code === "ArrowUp") {
         event.preventDefault();
@@ -155,7 +222,7 @@ export const Content = () => {
           {textElements.map((textElement, index, array) => {
             const itemProps =
               interimTranscriptIndex > 0 &&
-              index === Math.min(interimTranscriptIndex + 2, array.length - 1)
+              index === Math.min(interimTranscriptIndex, array.length - 1)
                 ? { ref: lastRef }
                 : {}
 

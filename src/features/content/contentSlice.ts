@@ -8,6 +8,7 @@ export interface ContentSliceState {
   textElements: TextElement[]
   finalTranscriptIndex: number
   interimTranscriptIndex: number
+  isSpeaking: boolean
 }
 
 const STORAGE_KEY = "prompterbot-script"
@@ -20,6 +21,7 @@ const initialState: ContentSliceState = {
   textElements: tokenize(initialText),
   finalTranscriptIndex: -1,
   interimTranscriptIndex: -1,
+  isSpeaking: false,
 }
 
 export const contentSlice = createAppSlice({
@@ -53,6 +55,10 @@ export const contentSlice = createAppSlice({
       state.finalTranscriptIndex = -1
       state.interimTranscriptIndex = -1
     }),
+
+    setIsSpeaking: create.reducer((state, action: PayloadAction<boolean>) => {
+      state.isSpeaking = action.payload
+    }),
   }),
 
   extraReducers: builder =>
@@ -65,6 +71,7 @@ export const contentSlice = createAppSlice({
     selectTextElements: state => state.textElements,
     selectFinalTranscriptIndex: state => state.finalTranscriptIndex,
     selectInterimTranscriptIndex: state => state.interimTranscriptIndex,
+    selectIsSpeaking: state => state.isSpeaking,
   },
 })
 
@@ -73,6 +80,7 @@ export const {
   setFinalTranscriptIndex,
   setInterimTranscriptIndex,
   resetTranscriptionIndices,
+  setIsSpeaking,
 } = contentSlice.actions
 
 export const {
@@ -80,4 +88,5 @@ export const {
   selectTextElements,
   selectFinalTranscriptIndex,
   selectInterimTranscriptIndex,
+  selectIsSpeaking,
 } = contentSlice.selectors
